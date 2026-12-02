@@ -9,6 +9,7 @@ import java.net.Socket;
 import java.util.Scanner;
 
 public class ClienteTcp {
+	private static Scanner s = new Scanner(System.in);
 
 	public static void main(String[] args) {
 		String mensaje = "";
@@ -35,7 +36,6 @@ public class ClienteTcp {
 	}
 	
 	private static String pedirMensaje() {
-		Scanner s = new Scanner(System.in);
 		System.out.print("Ingrese un mensaje para enviarlo al servidor: ");
 		String resultado = s.nextLine().trim();
 		return resultado;
