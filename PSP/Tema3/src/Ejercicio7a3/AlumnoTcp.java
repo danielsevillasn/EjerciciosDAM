@@ -39,6 +39,8 @@ public class AlumnoTcp {
 			}
 			System.out.println(br.readLine());
 			
+			br.close();
+			bw.close();
 			cliente.close();
 		} catch (IOException e) {
 			e.printStackTrace();

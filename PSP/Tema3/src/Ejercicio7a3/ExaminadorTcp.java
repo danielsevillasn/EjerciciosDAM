@@ -81,6 +81,8 @@ public class ExaminadorTcp {
 			bw.write("El numero de aciertos es de: ("+aciertos+"/3)");
 			bw.newLine();
 			bw.flush();
+			bw.close();
+			br.close();
 			conexion.close();
 			servidor.close();
 		} catch (IOException e) {
