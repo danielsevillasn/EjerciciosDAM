@@ -1,0 +1,15 @@
+jlink executable /home/alumnom/.vscode:
+1. Detener los demonios de Gradle activos: Abre la terminal en la raíz de tu proyecto y ejecuta:
+Shell Script
+./gradlew --stop
+Esto detiene los procesos en segundo plano de Gradle que se quedaron usando la ruta antigua del JDK.
+2. Eliminar la caché de configuración de Gradle: En la misma terminal, ejecuta:
+Shell Script
+rm -rf .gradle/configuration-cache
+Esto fuerza a Gradle a regenerar el estado de configuración con las rutas actuales del sistema.
+3. (Opcional) Asegurar la ruta fija de Java: Si deseas que Gradle siempre use el JDK de Android Studio independientemente de VS Code, verifica que tu archivo global   /home/alumnom/.gradle/gradle.properties (o el   gradle.properties de tu proyecto) tenga definida la propiedad:
+Properties
+org.gradle.java.home=/opt/android-studio/jbr
+4. Volver a compilar: Vuelve a compilar tu proyecto desde Android Studio o con:
+Shell Script
+./gradlew assembleDebug
