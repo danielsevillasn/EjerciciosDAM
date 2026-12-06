@@ -75,6 +75,7 @@ VSWorkspaceState.json
 *.zip
 *.tar.gz
 *.rar
+*:Zone.Identifier*
 
 # Gradle
 .gradle/
