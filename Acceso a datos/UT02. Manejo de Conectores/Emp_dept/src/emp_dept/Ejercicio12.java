@@ -11,8 +11,15 @@ public class Ejercicio12 {
         String password = "";
 
         Scanner sc = new Scanner(System.in);
-        System.out.print("Introduce el número de departamento: ");
-        int deptNo = sc.nextInt();
+        int deptNo;
+        try {
+            System.out.print("Introduce el número de departamento: ");
+            deptNo = Integer.parseInt(sc.nextLine().trim());
+        } catch (NumberFormatException e) {
+            System.err.println("Número de departamento no válido.");
+            sc.close();
+            return;
+        }
 
         // Consultas preparadas
         String sqlDept = "SELECT dnombre FROM departamentos WHERE dept_no = ?";

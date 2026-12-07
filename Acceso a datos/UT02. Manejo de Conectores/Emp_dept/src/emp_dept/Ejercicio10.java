@@ -17,28 +17,31 @@ import java.sql.*;
  */
 public class Ejercicio10 {
 
-    public static void main(String[] args) throws SQLException, FileNotFoundException, IOException {
-        Connection conexion = DriverManager.getConnection("jdbc:mysql://localhost/ies?allowMultiQueries=true", "root",
-                "");
+    public static void main(String[] args) {
         File archivoSql = new File("scriptmysql.sql");
-        
-        BufferedReader br = new BufferedReader(new FileReader(archivoSql));
         StringBuilder sb = new StringBuilder();
-        String linea = null;
-        String salto = System.getProperty("line.separator");
-        while ((linea = br.readLine()) != null){
-            sb.append(linea);
-            sb.append(salto);
+
+        try (BufferedReader br = new BufferedReader(new FileReader(archivoSql))) {
+            String linea;
+            String salto = System.getProperty("line.separator");
+            while ((linea = br.readLine()) != null) {
+                sb.append(linea).append(salto);
+            }
+        } catch (FileNotFoundException e) {
+            System.err.println("No se encontró el archivo: " + archivoSql.getAbsolutePath());
+            return;
+        } catch (IOException e) {
+            System.err.println("Error al leer el archivo SQL: " + e.getMessage());
+            return;
         }
+
         String consulta = sb.toString();
-        
-        Statement sentencia = conexion.createStatement();
-        
-        int res = sentencia.executeUpdate(consulta);
-        if(res == 0){
-            System.out.println("Script creado con éxito");
+        try (Connection conexion = DriverManager.getConnection("jdbc:mysql://localhost/ies?allowMultiQueries=true", "root", "");
+             Statement sentencia = conexion.createStatement()) {
+            sentencia.executeUpdate(consulta);
+            System.out.println("Script ejecutado con éxito.");
+        } catch (SQLException e) {
+            System.err.println("Error al ejecutar el script SQL: " + e.getMessage());
         }
-        sentencia.close();
-        conexion.close();
     }
 }
