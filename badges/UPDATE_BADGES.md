@@ -30,6 +30,7 @@ El archivo `README.md` contiene las siguientes secciones de badges, en este orde
 - **JavaScript** (con porcentaje)
 - **HTML** (con porcentaje)
 - **CSS** (con porcentaje)
+- **XSLT** (con porcentaje)
 
 ### 4. Scripting & Utilidades
 - **Python** (con porcentaje)
@@ -64,6 +65,7 @@ El archivo `README.md` contiene las siguientes secciones de badges, en este orde
 | JavaScript | Frontend & Marcado | SVG local + porcentaje | `F7DF1E` |
 | HTML | Frontend & Marcado | shields.io con logo | `E34C26` |
 | CSS | Frontend & Marcado | SVG local + porcentaje | `1572B6` |
+| XSLT | Frontend & Marcado | shields.io, dos badges (nombre + porcentaje) | `EB8CEB` |
 | Python | Scripting & Utilidades | SVG local + porcentaje | `3776AB` |
 | Shell | Scripting & Utilidades | shields.io con logo | `4C4C4C` |
 | XML | Configuración & Datos | shields.io con logo | `FF6600` |
@@ -79,7 +81,7 @@ Los siguientes lenguajes usan un archivo SVG local para el badge del nombre/logo
 - `badges/PlSql.svg`
 - `badges/Python.svg`
 
-Los demás lenguajes (Java, HTML, Shell, XML) usan badges de shields.io con logo integrado.
+Java, HTML, Shell y XML usan badges de shields.io con logo integrado. XSLT usa dos badges de shields.io separados (nombre + porcentaje), sin logo.
 
 ---
 
