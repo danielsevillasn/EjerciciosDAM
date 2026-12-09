@@ -29,20 +29,18 @@
             android:layout_weight="2" />
 
         <Button
-            android:id="@+id/bAnnadir"
+            android:id="@+id/btnAnnadir"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1.5"
-            android:onClick="incorporar"
             android:text="Añadir" />
 
     </LinearLayout>
 
     <Button
-        android:id="@+id/bFinalizar"
+        android:id="@+id/btnFinalizar"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:onClick="finalizar"
         android:layout_gravity="center"
         android:text="Salvar cambios" />
 
