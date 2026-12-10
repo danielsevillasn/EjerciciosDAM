@@ -1,11 +1,4 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.ComponentModel;
-using System.Data;
-using System.Drawing;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using System.Windows.Forms;
 
 namespace Arkanoid
@@ -14,7 +7,14 @@ namespace Arkanoid
     {
         private int direccion = 1;
         private int desplazamientoPelota = 5;
-        private int desplazamientoBarra = 5;
+        private int desplazamientoBarra = 15;
+
+        private int vidas = 3;
+        private int puntos = 0;
+        private int disparos = 3;
+        private int bloquesRestantes = 28;
+        private bool enJuego = false;
+
         public Arkanoid()
         {
             InitializeComponent();
@@ -22,90 +22,198 @@ namespace Arkanoid
 
         private void Arkanoid_Load(object sender, EventArgs e)
         {
-
+            ColocarPelotaEnBarra();
         }
 
         private void timer1_Tick(object sender, EventArgs e)
         {
+            if (!enJuego)
+            {
+                ColocarPelotaEnBarra();
+                return;
+            }
+
+            // 1. Movimiento de la pelota (1: Arr-Der, 2: Aba-Der, 3: Aba-Izq, 4: Arr-Izq)
             switch (direccion)
             {
                 case 1:
                     if (pcbPelota.Top <= 0)
-                    {
                         direccion = 2;
-                    }
-                    else if ((pcbPelota.Left + pcbPelota.Width) >= ClientSize.Width)
-                    {
+                    else if (pcbPelota.Right >= ClientSize.Width)
                         direccion = 4;
-                    }
                     else
                     {
-                        pcbPelota.Top = pcbPelota.Top - desplazamientoPelota;
-                        pcbPelota.Left = pcbPelota.Left + desplazamientoPelota;
+                        pcbPelota.Top -= desplazamientoPelota;
+                        pcbPelota.Left += desplazamientoPelota;
                     }
+                    break;
 
-                    break;
                 case 2:
-                    if (pcbPelota.Bottom >= ClientSize.Height)
-                    {
-                        direccion = 1;
-                    }
-                    else if ((pcbPelota.Left + pcbPelota.Width) >= ClientSize.Width)
-                    {
+                    if (pcbPelota.Right >= ClientSize.Width)
                         direccion = 3;
-                    }
                     else
                     {
-                        pcbPelota.Top = pcbPelota.Top + desplazamientoPelota;
-                        pcbPelota.Left = pcbPelota.Left + desplazamientoPelota;
+                        pcbPelota.Top += desplazamientoPelota;
+                        pcbPelota.Left += desplazamientoPelota;
                     }
                     break;
+
                 case 3:
-                    if ((pcbPelota.Top + pcbPelota.Height) >= ClientSize.Height)
-                    {
-                        direccion = 4;
-                    }
-                    else if (pcbPelota.Left <= 0)
-                    {
+                    if (pcbPelota.Left <= 0)
                         direccion = 2;
-                    }
                     else
                     {
-                        pcbPelota.Top = pcbPelota.Top + desplazamientoPelota;
-                        pcbPelota.Left = pcbPelota.Left - desplazamientoPelota;
+                        pcbPelota.Top += desplazamientoPelota;
+                        pcbPelota.Left -= desplazamientoPelota;
                     }
                     break;
+
                 case 4:
                     if (pcbPelota.Top <= 0)
-                    {
                         direccion = 3;
-                    }
                     else if (pcbPelota.Left <= 0)
-                    {
                         direccion = 1;
-                    }
                     else
                     {
-                        pcbPelota.Top = pcbPelota.Top - desplazamientoPelota; pcbPelota.Left = pcbPelota.Left - desplazamientoPelota;
+                        pcbPelota.Top -= desplazamientoPelota;
+                        pcbPelota.Left -= desplazamientoPelota;
                     }
                     break;
-                default:
-                    MessageBox.Show("No hay una buena direccion");
-                    break;
-
             }
+
+            // 2. Rebote con la barra
+            if ((direccion == 2 || direccion == 3) && pcbPelota.Bounds.IntersectsWith(pcbBarra.Bounds))
+            {
+                int centroPelota = pcbPelota.Left + (pcbPelota.Width / 2);
+                int centroBarra = pcbBarra.Left + (pcbBarra.Width / 2);
+                direccion = (centroPelota < centroBarra) ? 4 : 1;
+            }
+
+            // 3. Si la pelota cae por debajo, pierde una vida
+            if (pcbPelota.Bottom >= ClientSize.Height)
+            {
+                PerderVida();
+                return;
+            }
+
+            // 4. Colisión de la pelota con los bloques (Tag = "1" o "2")
+            foreach (Control c in this.Controls)
+            {
+                if (c is PictureBox && c.Visible && c.Tag != null && pcbPelota.Bounds.IntersectsWith(c.Bounds))
+                {
+                    if (direccion == 1) direccion = 2;
+                    else if (direccion == 2) direccion = 1;
+                    else if (direccion == 3) direccion = 4;
+                    else if (direccion == 4) direccion = 3;
+
+                    GolpearBloque((PictureBox)c);
+                    break;
+                }
+            }
+
+            // 5. Movimiento del disparo hacia arriba
+            if (pcbDisparo.Visible)
+            {
+                pcbDisparo.Top -= 10;
+
+                if (pcbDisparo.Top <= 0)
+                {
+                    pcbDisparo.Visible = false;
+                }
+                else
+                {
+                    foreach (Control c in this.Controls)
+                    {
+                        if (c is PictureBox && c.Visible && c.Tag != null && pcbDisparo.Bounds.IntersectsWith(c.Bounds))
+                        {
+                            pcbDisparo.Visible = false;
+                            GolpearBloque((PictureBox)c);
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+
+        private void GolpearBloque(PictureBox bloque)
+        {
+            if (bloque.Tag.ToString() == "2")
+            {
+                // Bloque de piedra: aguanta 2 golpes
+                bloque.Tag = "1";
+                if (pcbBloqueRoto.Image != null)
+                    bloque.Image = pcbBloqueRoto.Image;
+                puntos += 5;
+            }
+            else
+            {
+                // Bloque destruido
+                bloque.Visible = false;
+                bloquesRestantes--;
+                puntos += 10;
+            }
+
+            lblPuntos.Text = puntos.ToString();
+
+            if (bloquesRestantes <= 0)
+            {
+                timerDireccionBola.Stop();
+                MessageBox.Show("¡Nivel completado! Puntuación: " + puntos);
+            }
+        }
+
+        private void PerderVida()
+        {
+            vidas--;
+            pcbVida3.Visible = (vidas >= 3);
+            pcbVida2.Visible = (vidas >= 2);
+            pcbVida1.Visible = (vidas >= 1);
+
+            if (vidas <= 0)
+            {
+                timerDireccionBola.Stop();
+                MessageBox.Show("Game Over. Puntuación final: " + puntos);
+            }
+            else
+            {
+                enJuego = false;
+                ColocarPelotaEnBarra();
+            }
+        }
+
+        private void ColocarPelotaEnBarra()
+        {
+            pcbPelota.Left = pcbBarra.Left + (pcbBarra.Width - pcbPelota.Width) / 2;
+            pcbPelota.Top = pcbBarra.Top - pcbPelota.Height;
         }
 
         private void Arkanoid_KeyDown(object sender, KeyEventArgs e)
         {
-            if (e.KeyCode == Keys.A && pcbBarra.Left > 0)
+            if ((e.KeyCode == Keys.A || e.KeyCode == Keys.Left) && pcbBarra.Left > 0)
             {
-                pcbBarra.Left = pcbBarra.Left - desplazamientoBarra;
+                pcbBarra.Left -= desplazamientoBarra;
             }
 
-            if (e.KeyCode == Keys.D && (pcbBarra.Left + pcbBarra.Width) < ClientSize.Width)
+            if ((e.KeyCode == Keys.D || e.KeyCode == Keys.Right) && pcbBarra.Right < ClientSize.Width)
             {
-                pcbBarra.Left = pcbBarra.Left + desplazamientoBarra;
+                pcbBarra.Left += desplazamientoBarra;
+            }
+
+            if (e.KeyCode == Keys.Space)
+            {
+                if (!enJuego)
+                {
+                    enJuego = true;
+                    direccion = 1;
+                }
+                else if (disparos > 0 && !pcbDisparo.Visible)
+                {
+                    disparos--;
+                    lblDisparos.Text = "x" + disparos;
+                    pcbDisparo.Left = pcbBarra.Left + (pcbBarra.Width - pcbDisparo.Width) / 2;
+                    pcbDisparo.Top = pcbBarra.Top - pcbDisparo.Height;
+                    pcbDisparo.Visible = true;
+                }
             }
         }
     }
