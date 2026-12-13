@@ -1,60 +1,55 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
-using System.IO;
 using System.Windows.Forms;
 
 namespace Arkanoid
 {
     public partial class Arkanoid : Form
     {
-        // Estado de la pelota y movimiento
+        private readonly Color ColorFondoJuego = Color.FromArgb(20, 24, 38);
+
+        // Módulos del juego
+        private readonly GestorRecursos recursos = new GestorRecursos();
+        private readonly NivelArkanoid gestorNiveles = new NivelArkanoid();
+        private readonly GestorRecords gestorRecords = new GestorRecords();
+        private readonly Random aleatorio = new Random();
+
+        // Estado de la pelota y barra
         private int direccion = 1; // 1: Arr-Der, 2: Aba-Der, 3: Aba-Izq, 4: Arr-Izq
         private int desplazamientoPelota = 4;
+        private int velocidadBase = 3;
         private int desplazamientoBarra = 8;
         private bool moverIzquierda = false;
         private bool moverDerecha = false;
 
         // Estado de la partida
         private int nivelActual = 1;
-        private const int TotalNiveles = 3;
         private int vidas = 3;
         private int puntos = 0;
         private int disparos = 3;
-        private int bloquesRestantes = 0;
         private bool enJuego = false;
         private bool enPausa = false;
-        private bool partidaTerminada = false;
+        private bool partidaTerminada = true;
 
-        // Estadísticas para la pantalla de resumen
+        // Estadísticas y combos
         private int bloquesDestruidos = 0;
         private int powerUpsRecogidos = 0;
         private int vidasPerdidas = 0;
         private int disparosRealizados = 0;
+        private int comboActual = 0;
+        private int comboMaximo = 0;
+        private DateTime inicioPartida;
 
-        // Temporizadores por ticks para efectos temporales
+        // Efectos temporales
         private int ticksEfectoBarra = 0;
+        private string textoEfectoBarra = "";
         private int ticksBolaFuego = 0;
         private const int AnchoBarraNormal = 116;
 
-        // Listas dinámicas de bloques y premios que caen
-        private List<PictureBox> bloques = new List<PictureBox>();
-        private List<PictureBox> premios = new List<PictureBox>();
-        private Random aleatorio = new Random();
-
-        // Imágenes cargadas desde la carpeta Resources
-        private Image imgLadrillo;
-        private Image imgMadera;
-        private Image imgMaderaRota;
-        private Image imgBarraNormal;
-        private Image imgBarraMax;
-        private Image imgBarraMin;
-        private Image imgPelotaNormal;
-        private Image imgBolaFuego;
-        private Image imgBala;
-        private Image imgBalaExtra;
-        private Image imgCorazon;
-        private Image imgCalavera;
+        // Controles dinámicos
+        private readonly List<PictureBox> bloques = new List<PictureBox>();
+        private readonly List<PictureBox> premios = new List<PictureBox>();
 
         public Arkanoid()
         {
@@ -64,105 +59,98 @@ namespace Arkanoid
 
         private void Arkanoid_Load(object sender, EventArgs e)
         {
-            CargarImagenes();
-            IniciarPartida();
+            recursos.CargarTodas(ColorFondoJuego);
+            AsignarImagenesIniciales();
+            gestorRecords.Cargar();
+            MostrarMenuPrincipal();
         }
 
-        // Redimensiona la imagen una sola vez al cargarla para evitar distorsión/rotación al moverse
-        private Image CargarImagen(string nombreArchivo, int ancho, int alto)
+        private void AsignarImagenesIniciales()
         {
-            string ruta = Path.Combine(Application.StartupPath, "Resources", nombreArchivo);
-            if (!File.Exists(ruta)) return null;
-
-            using (Image original = Image.FromFile(ruta))
+            if (recursos.Corazon != null)
             {
-                return new Bitmap(original, ancho, alto);
+                pcbVida1.Image = recursos.Corazon;
+                pcbVida2.Image = recursos.Corazon;
+                pcbVida3.Image = recursos.Corazon;
+                pcbLeyVida.Image = recursos.Corazon;
+            }
+            if (recursos.Bala != null)
+            {
+                pcbIconoBala.Image = recursos.Bala;
+                pcbDisparo.Image = recursos.Bala;
+            }
+            if (recursos.BalaExtra != null) pcbLeyBala.Image = recursos.BalaExtra;
+            if (recursos.BarraMax != null) pcbLeyMax.Image = recursos.BarraMax;
+            if (recursos.BarraMin != null) pcbLeyMini.Image = recursos.BarraMin;
+            if (recursos.BolaFuego != null) pcbLeyFuego.Image = recursos.BolaFuego;
+            if (recursos.Calavera != null) pcbLeyCalavera.Image = recursos.Calavera;
+            if (recursos.BarraNormal != null) pcbBarra.Image = recursos.BarraNormal;
+            if (recursos.PelotaNormal != null) pcbPelota.Image = recursos.PelotaNormal;
+            if (recursos.Logo != null)
+            {
+                pcbLogoInicio.Image = recursos.Logo;
+                Bitmap bmpLogo = new Bitmap(recursos.Logo);
+                this.Icon = Icon.FromHandle(bmpLogo.GetHicon());
             }
         }
 
-        private void CargarImagenes()
+        private void MostrarMenuPrincipal()
         {
-            imgLadrillo = CargarImagen("ladrillo.jpg", 46, 32);
-            imgMadera = CargarImagen("madera.png", 46, 32);
-            imgMaderaRota = CargarImagen("maderarota.png", 46, 32);
-            imgBarraNormal = CargarImagen("barra.png", AnchoBarraNormal, 22);
-            imgBarraMax = CargarImagen("barramax.png", 156, 22);
-            imgBarraMin = CargarImagen("barramin.png", 80, 22);
-            imgPelotaNormal = CargarImagen("pelota.png", 22, 22);
-            imgBolaFuego = CargarImagen("bolafuego.png", 22, 22);
-            imgBala = CargarImagen("bala.png", 14, 24);
-            imgBalaExtra = CargarImagen("balaextra.png", 24, 24);
-            imgCorazon = CargarImagen("corazon.png", 24, 24);
-            imgCalavera = CargarImagen("calavera.png", 24, 24);
-
-            if (imgCorazon != null)
-            {
-                pcbVida1.Image = imgCorazon;
-                pcbVida2.Image = imgCorazon;
-                pcbVida3.Image = imgCorazon;
-            }
-            if (imgBala != null)
-            {
-                pcbIconoBala.Image = imgBala;
-                pcbDisparo.Image = imgBala;
-            }
-            if (imgBarraNormal != null) pcbBarra.Image = imgBarraNormal;
-            if (imgPelotaNormal != null) pcbPelota.Image = imgPelotaNormal;
+            enJuego = false;
+            enPausa = false;
+            partidaTerminada = true;
+            timerDireccionBola.Stop();
+            pnlResumen.Visible = false;
+            pnlInicio.Visible = true;
+            pnlInicio.BringToFront();
+            ActualizarTextoRecords();
         }
 
         private void IniciarPartida()
         {
+            if (rbtnFacil.Checked)
+            {
+                velocidadBase = 2;
+                vidas = 3;
+                disparos = 5;
+            }
+            else if (rbtnDificil.Checked)
+            {
+                velocidadBase = 4;
+                vidas = 2;
+                disparos = 2;
+            }
+            else
+            {
+                velocidadBase = 3;
+                vidas = 3;
+                disparos = 3;
+            }
+
             nivelActual = 1;
-            vidas = 3;
             puntos = 0;
-            disparos = 3;
             bloquesDestruidos = 0;
             powerUpsRecogidos = 0;
             vidasPerdidas = 0;
             disparosRealizados = 0;
+            comboActual = 0;
+            comboMaximo = 0;
+            inicioPartida = DateTime.Now;
+
             enPausa = false;
             partidaTerminada = false;
             moverIzquierda = false;
             moverDerecha = false;
+            btnPausa.Text = "Pausa";
 
             pnlResumen.Visible = false;
+            lblCombo.Visible = false;
+            lblEfecto.Visible = false;
+
             ActualizarHud();
             CargarNivel(nivelActual);
             timerDireccionBola.Start();
             this.Focus();
-        }
-
-        private int[,] ObtenerMapaNivel(int nivel)
-        {
-            switch (nivel)
-            {
-                case 1:
-                    return new int[,]
-                    {
-                        { 1, 1, 1, 1, 1, 1, 1 },
-                        { 1, 1, 1, 1, 1, 1, 1 },
-                        { 2, 1, 2, 1, 2, 1, 2 },
-                        { 0, 2, 2, 2, 2, 2, 0 }
-                    };
-                case 2:
-                    return new int[,]
-                    {
-                        { 0, 0, 2, 2, 2, 0, 0 },
-                        { 0, 2, 1, 1, 1, 2, 0 },
-                        { 2, 1, 1, 2, 1, 1, 2 },
-                        { 1, 2, 1, 1, 1, 2, 1 },
-                        { 2, 0, 2, 0, 2, 0, 2 }
-                    };
-                default: // Nivel 3
-                    return new int[,]
-                    {
-                        { 2, 2, 2, 2, 2, 2, 2 },
-                        { 2, 1, 1, 2, 1, 1, 2 },
-                        { 2, 1, 2, 2, 2, 1, 2 },
-                        { 2, 2, 2, 1, 2, 2, 2 },
-                        { 0, 2, 0, 2, 0, 2, 0 }
-                    };
-            }
         }
 
         private void CargarNivel(int nivel)
@@ -172,20 +160,18 @@ namespace Arkanoid
 
             enJuego = false;
             pcbDisparo.Visible = false;
-            desplazamientoPelota = 3 + nivel; // Nivel 1: 4, Nivel 2: 5, Nivel 3: 6
+            comboActual = 0;
+            lblCombo.Visible = false;
+            desplazamientoPelota = velocidadBase + nivel;
 
-            int[,] mapa = ObtenerMapaNivel(nivel);
+            int[,] mapa = gestorNiveles.ObtenerMapa(nivel);
             int filas = mapa.GetLength(0);
             int columnas = mapa.GetLength(1);
-
             int anchoBloque = 46;
             int altoBloque = 32;
-            int separacionX = 10;
-            int separacionY = 10;
-            int margenIzq = (ClientSize.Width - (columnas * anchoBloque + (columnas - 1) * separacionX)) / 2;
+            int separacion = 10;
+            int margenIzq = (ClientSize.Width - (columnas * anchoBloque + (columnas - 1) * separacion)) / 2;
             int margenSup = pnlHud.Bottom + 20;
-
-            bloquesRestantes = 0;
 
             for (int f = 0; f < filas; f++)
             {
@@ -194,33 +180,18 @@ namespace Arkanoid
                     int tipo = mapa[f, c];
                     if (tipo == 0) continue;
 
-                    PictureBox bloque = new PictureBox();
-                    bloque.Size = new Size(anchoBloque, altoBloque);
-                    bloque.Location = new Point(
-                        margenIzq + c * (anchoBloque + separacionX),
-                        margenSup + f * (altoBloque + separacionY)
-                    );
-                    bloque.SizeMode = PictureBoxSizeMode.StretchImage;
-                    bloque.BackColor = Color.Transparent;
-
-                    if (tipo == 1)
-                    {
-                        bloque.Image = imgLadrillo;
-                        bloque.Tag = "1";
-                    }
-                    else if (tipo == 2)
-                    {
-                        bloque.Image = imgMadera;
-                        bloque.Tag = "2";
-                    }
+                    int x = margenIzq + c * (anchoBloque + separacion);
+                    int y = margenSup + f * (altoBloque + separacion);
+                    PictureBox bloque = gestorNiveles.CrearBloque(tipo, x, y, anchoBloque, altoBloque, recursos, ColorFondoJuego);
 
                     this.Controls.Add(bloque);
                     bloques.Add(bloque);
-                    bloquesRestantes++;
                 }
             }
 
-            CentrarBarraYPelota();
+            pcbBarra.Left = (ClientSize.Width - pcbBarra.Width) / 2;
+            ColocarPelotaEnBarra();
+
             lblMensaje.Text = "NIVEL " + nivel + "\nPulsa ESPACIO para lanzar";
             lblMensaje.Visible = true;
             lblMensaje.BringToFront();
@@ -247,21 +218,17 @@ namespace Arkanoid
         private void RestaurarEfectos()
         {
             ticksEfectoBarra = 0;
+            textoEfectoBarra = "";
             ticksBolaFuego = 0;
             pcbBarra.Width = AnchoBarraNormal;
-            if (imgBarraNormal != null) pcbBarra.Image = imgBarraNormal;
-            if (imgPelotaNormal != null) pcbPelota.Image = imgPelotaNormal;
-        }
-
-        private void CentrarBarraYPelota()
-        {
-            pcbBarra.Left = (ClientSize.Width - pcbBarra.Width) / 2;
-            ColocarPelotaEnBarra();
+            if (recursos.BarraNormal != null) pcbBarra.Image = recursos.BarraNormal;
+            if (recursos.PelotaNormal != null) pcbPelota.Image = recursos.PelotaNormal;
+            lblEfecto.Visible = false;
         }
 
         private void ActualizarHud()
         {
-            lblNivel.Text = "Nivel " + nivelActual + "/" + TotalNiveles;
+            lblNivel.Text = "Nivel " + nivelActual + "/" + NivelArkanoid.TotalNiveles;
             lblPuntos.Text = "Puntos: " + puntos;
             lblDisparos.Text = "x" + disparos;
             pcbVida1.Visible = (vidas >= 1);
@@ -273,7 +240,6 @@ namespace Arkanoid
         {
             if (enPausa || partidaTerminada) return;
 
-            // Movimiento fluido de la barra en cada tick
             if (moverIzquierda && pcbBarra.Left > 0)
             {
                 pcbBarra.Left = Math.Max(0, pcbBarra.Left - desplazamientoBarra);
@@ -290,46 +256,51 @@ namespace Arkanoid
             }
 
             ActualizarEfectosTemporales();
-
-            // 1. Movimiento de la pelota (1: Arr-Der, 2: Aba-Der, 3: Aba-Izq, 4: Arr-Izq)
             MoverPelota();
 
-            // 2. Rebote con la barra
+            // Rebote con la barra
             if ((direccion == 2 || direccion == 3) && pcbPelota.Bounds.IntersectsWith(pcbBarra.Bounds))
             {
                 pcbPelota.Top = pcbBarra.Top - pcbPelota.Height;
                 int centroPelota = pcbPelota.Left + (pcbPelota.Width / 2);
                 int centroBarra = pcbBarra.Left + (pcbBarra.Width / 2);
                 direccion = (centroPelota < centroBarra) ? 4 : 1;
+
+                comboActual = 0;
+                lblCombo.Visible = false;
             }
 
-            // 3. Si la pelota cae por debajo, pierde una vida
             if (pcbPelota.Bottom >= ClientSize.Height)
             {
                 PerderVida();
                 return;
             }
 
-            // 4. Colisión de la pelota con los bloques
+            // Colisión de la pelota con los bloques
             for (int i = 0; i < bloques.Count; i++)
             {
                 PictureBox bloque = bloques[i];
-                if (bloque.Visible && pcbPelota.Bounds.IntersectsWith(bloque.Bounds))
+                if (pcbPelota.Bounds.IntersectsWith(bloque.Bounds))
                 {
+                    bool sigueVivo = (ticksBolaFuego <= 0 && bloque.Tag.ToString() == "2");
                     if (ticksBolaFuego <= 0)
                     {
                         InvertirDireccionVertical();
+                        if (sigueVivo)
+                        {
+                            // Separar la pelota del bloque de madera para evitar rebotes dobles
+                            pcbPelota.Top = (direccion == 2 || direccion == 3)
+                                ? bloque.Bottom + 1
+                                : bloque.Top - pcbPelota.Height - 1;
+                        }
                     }
 
-                    GolpearBloque(bloque, ticksBolaFuego > 0);
+                    GolpearBloque(i, ticksBolaFuego > 0);
                     break;
                 }
             }
 
-            // 5. Movimiento del disparo hacia arriba
             MoverDisparo();
-
-            // 6. Movimiento de premios / peligros que caen
             MoverPremios();
         }
 
@@ -340,23 +311,38 @@ namespace Arkanoid
                 ticksEfectoBarra--;
                 if (ticksEfectoBarra == 0)
                 {
+                    textoEfectoBarra = "";
                     pcbBarra.Width = AnchoBarraNormal;
                     if (pcbBarra.Right > ClientSize.Width)
                     {
                         pcbBarra.Left = ClientSize.Width - pcbBarra.Width;
                     }
-                    if (imgBarraNormal != null) pcbBarra.Image = imgBarraNormal;
+                    if (recursos.BarraNormal != null) pcbBarra.Image = recursos.BarraNormal;
                 }
             }
 
             if (ticksBolaFuego > 0)
             {
                 ticksBolaFuego--;
-                if (ticksBolaFuego == 0 && imgPelotaNormal != null)
+                if (ticksBolaFuego == 0 && recursos.PelotaNormal != null)
                 {
-                    pcbPelota.Image = imgPelotaNormal;
+                    pcbPelota.Image = recursos.PelotaNormal;
                 }
             }
+
+            string texto = "";
+            if (ticksBolaFuego > 0)
+            {
+                texto += "Fuego: " + ((ticksBolaFuego + 59) / 60) + "s";
+            }
+            if (ticksEfectoBarra > 0)
+            {
+                if (texto != "") texto += "  |  ";
+                texto += textoEfectoBarra + ": " + ((ticksEfectoBarra + 59) / 60) + "s";
+            }
+
+            lblEfecto.Text = texto;
+            lblEfecto.Visible = (texto != "");
         }
 
         private void MoverPelota()
@@ -366,42 +352,33 @@ namespace Arkanoid
             switch (direccion)
             {
                 case 1:
-                    if (pcbPelota.Top <= limiteSuperior)
-                        direccion = 2;
-                    else if (pcbPelota.Right >= ClientSize.Width)
-                        direccion = 4;
+                    if (pcbPelota.Top <= limiteSuperior) direccion = 2;
+                    else if (pcbPelota.Right >= ClientSize.Width) direccion = 4;
                     else
                     {
                         pcbPelota.Top -= desplazamientoPelota;
                         pcbPelota.Left += desplazamientoPelota;
                     }
                     break;
-
                 case 2:
-                    if (pcbPelota.Right >= ClientSize.Width)
-                        direccion = 3;
+                    if (pcbPelota.Right >= ClientSize.Width) direccion = 3;
                     else
                     {
                         pcbPelota.Top += desplazamientoPelota;
                         pcbPelota.Left += desplazamientoPelota;
                     }
                     break;
-
                 case 3:
-                    if (pcbPelota.Left <= 0)
-                        direccion = 2;
+                    if (pcbPelota.Left <= 0) direccion = 2;
                     else
                     {
                         pcbPelota.Top += desplazamientoPelota;
                         pcbPelota.Left -= desplazamientoPelota;
                     }
                     break;
-
                 case 4:
-                    if (pcbPelota.Top <= limiteSuperior)
-                        direccion = 3;
-                    else if (pcbPelota.Left <= 0)
-                        direccion = 1;
+                    if (pcbPelota.Top <= limiteSuperior) direccion = 3;
+                    else if (pcbPelota.Left <= 0) direccion = 1;
                     else
                     {
                         pcbPelota.Top -= desplazamientoPelota;
@@ -424,7 +401,6 @@ namespace Arkanoid
             if (!pcbDisparo.Visible) return;
 
             pcbDisparo.Top -= 12;
-
             if (pcbDisparo.Top <= pnlHud.Bottom)
             {
                 pcbDisparo.Visible = false;
@@ -433,11 +409,10 @@ namespace Arkanoid
 
             for (int i = 0; i < bloques.Count; i++)
             {
-                PictureBox bloque = bloques[i];
-                if (bloque.Visible && pcbDisparo.Bounds.IntersectsWith(bloque.Bounds))
+                if (pcbDisparo.Bounds.IntersectsWith(bloques[i].Bounds))
                 {
                     pcbDisparo.Visible = false;
-                    GolpearBloque(bloque, false);
+                    GolpearBloque(i, false);
                     break;
                 }
             }
@@ -466,35 +441,48 @@ namespace Arkanoid
             }
         }
 
-        private void GolpearBloque(PictureBox bloque, bool golpeFuego)
+        private void GolpearBloque(int indice, bool golpeFuego)
         {
-            string estado = bloque.Tag.ToString();
+            PictureBox bloque = bloques[indice];
 
-            if (!golpeFuego && estado == "2")
+            if (!golpeFuego && bloque.Tag.ToString() == "2")
             {
-                // Bloque de madera: aguanta 2 golpes
                 bloque.Tag = "1";
-                if (imgMaderaRota != null) bloque.Image = imgMaderaRota;
+                if (recursos.MaderaRota != null) bloque.Image = recursos.MaderaRota;
                 puntos += 5;
             }
             else
             {
-                // Bloque destruido
-                bloque.Visible = false;
-                bloquesRestantes--;
-                bloquesDestruidos++;
-                puntos += 10;
+                int xPremio = bloque.Left + bloque.Width / 2 - 12;
+                int yPremio = bloque.Top;
 
-                // 25% de probabilidad de soltar un premio o peligro
+                // Eliminar inmediatamente de pantalla y lista para que nunca vuelva a colisionar
+                this.Controls.Remove(bloque);
+                bloques.RemoveAt(indice);
+                bloque.Dispose();
+
+                bloquesDestruidos++;
+                comboActual++;
+                if (comboActual > comboMaximo) comboMaximo = comboActual;
+
+                int multiplicador = (comboActual >= 6) ? 3 : (comboActual >= 3 ? 2 : 1);
+                puntos += 10 * multiplicador;
+
+                if (multiplicador > 1)
+                {
+                    lblCombo.Text = "Combo x" + multiplicador + " (" + comboActual + ")";
+                    lblCombo.Visible = true;
+                }
+
                 if (aleatorio.Next(100) < 25)
                 {
-                    GenerarPremio(bloque.Left + bloque.Width / 2 - 12, bloque.Top);
+                    GenerarPremio(xPremio, yPremio);
                 }
             }
 
             ActualizarHud();
 
-            if (bloquesRestantes <= 0)
+            if (bloques.Count == 0)
             {
                 AvanzarNivel();
             }
@@ -507,35 +495,35 @@ namespace Arkanoid
             premio.Size = new Size(24, 24);
             premio.Location = new Point(x, y);
             premio.SizeMode = PictureBoxSizeMode.StretchImage;
-            premio.BackColor = Color.Transparent;
+            premio.BackColor = ColorFondoJuego;
 
             switch (tipo)
             {
                 case 0:
                     premio.Tag = "vida";
-                    premio.Image = imgCorazon;
+                    premio.Image = recursos.Corazon;
                     break;
                 case 1:
                     premio.Tag = "bala";
-                    premio.Image = imgBalaExtra;
+                    premio.Image = recursos.BalaExtra;
                     break;
                 case 2:
                     premio.Tag = "grande";
-                    premio.Image = imgBarraMax;
+                    premio.Image = recursos.BarraMax;
                     premio.Size = new Size(34, 16);
                     break;
                 case 3:
                     premio.Tag = "pequena";
-                    premio.Image = imgBarraMin;
+                    premio.Image = recursos.BarraMin;
                     premio.Size = new Size(28, 16);
                     break;
                 case 4:
                     premio.Tag = "fuego";
-                    premio.Image = imgBolaFuego;
+                    premio.Image = recursos.BolaFuego;
                     break;
                 default:
                     premio.Tag = "calavera";
-                    premio.Image = imgCalavera;
+                    premio.Image = recursos.Calavera;
                     break;
             }
 
@@ -568,16 +556,18 @@ namespace Arkanoid
                     pcbBarra.Width = 156;
                     if (pcbBarra.Right > ClientSize.Width)
                         pcbBarra.Left = ClientSize.Width - pcbBarra.Width;
-                    if (imgBarraMax != null) pcbBarra.Image = imgBarraMax;
+                    if (recursos.BarraMax != null) pcbBarra.Image = recursos.BarraMax;
+                    textoEfectoBarra = "Barra XL";
                     ticksEfectoBarra = 500;
                     break;
                 case "pequena":
                     pcbBarra.Width = 80;
-                    if (imgBarraMin != null) pcbBarra.Image = imgBarraMin;
+                    if (recursos.BarraMin != null) pcbBarra.Image = recursos.BarraMin;
+                    textoEfectoBarra = "Barra Mini";
                     ticksEfectoBarra = 450;
                     break;
                 case "fuego":
-                    if (imgBolaFuego != null) pcbPelota.Image = imgBolaFuego;
+                    if (recursos.BolaFuego != null) pcbPelota.Image = recursos.BolaFuego;
                     ticksBolaFuego = 400;
                     break;
             }
@@ -591,7 +581,7 @@ namespace Arkanoid
             moverIzquierda = false;
             moverDerecha = false;
 
-            if (nivelActual < TotalNiveles)
+            if (nivelActual < NivelArkanoid.TotalNiveles)
             {
                 MessageBox.Show("¡Nivel " + nivelActual + " completado!\nPuntos acumulados: " + puntos, "Arkanoid");
                 nivelActual++;
@@ -608,6 +598,8 @@ namespace Arkanoid
         {
             vidas--;
             vidasPerdidas++;
+            comboActual = 0;
+            lblCombo.Visible = false;
             RestaurarEfectos();
             ActualizarHud();
 
@@ -634,30 +626,51 @@ namespace Arkanoid
             moverDerecha = false;
             pcbDisparo.Visible = false;
             lblMensaje.Visible = false;
+            lblEfecto.Visible = false;
+            lblCombo.Visible = false;
             timerDireccionBola.Stop();
+
+            TimeSpan duracion = DateTime.Now - inicioPartida;
 
             lblResumenTitulo.Text = victoria ? "¡VICTORIA!" : "GAME OVER";
             lblResumenTitulo.ForeColor = victoria ? Color.Gold : Color.Tomato;
             lblResumenDatos.Text =
                 "Puntuación final: " + puntos + "\n" +
-                "Nivel alcanzado: " + nivelActual + " / " + TotalNiveles + "\n" +
-                "Bloques destruidos: " + bloquesDestruidos + "\n" +
+                "Nivel alcanzado: " + nivelActual + " / " + NivelArkanoid.TotalNiveles + "\n" +
+                "Tiempo de partida: " + duracion.ToString(@"mm\:ss") + "\n" +
+                "Bloques destruidos: " + bloquesDestruidos + "   |   Combo máx: " + comboMaximo + "\n" +
                 "Power-ups recogidos: " + powerUpsRecogidos + "\n" +
-                "Vidas perdidas: " + vidasPerdidas + "\n" +
-                "Disparos realizados: " + disparosRealizados;
+                "Vidas perdidas: " + vidasPerdidas + "   |   Disparos: " + disparosRealizados;
+
+            txtNombre.Text = "";
+            txtNombre.Enabled = true;
+            btnGuardarRecord.Enabled = true;
+            ActualizarTextoRecords();
 
             pnlResumen.Visible = true;
             pnlResumen.BringToFront();
+            txtNombre.Focus();
         }
 
-        private void btnJugarDeNuevo_Click(object sender, EventArgs e)
+        private void ActualizarTextoRecords()
         {
-            IniciarPartida();
+            string texto = gestorRecords.ObtenerTextoTop5();
+            lblTopRecordsInicio.Text = texto;
+            lblTopRecordsResumen.Text = texto;
         }
 
-        private void btnSalir_Click(object sender, EventArgs e)
+        private void AlternarPausa()
         {
-            this.Close();
+            if (partidaTerminada) return;
+
+            enPausa = !enPausa;
+            moverIzquierda = false;
+            moverDerecha = false;
+            btnPausa.Text = enPausa ? "Seguir" : "Pausa";
+            lblMensaje.Text = "JUEGO EN PAUSA\nPulsa ESC, P o el botón para continuar";
+            lblMensaje.Visible = enPausa;
+            if (enPausa) lblMensaje.BringToFront();
+            this.Focus();
         }
 
         private void ColocarPelotaEnBarra()
@@ -666,9 +679,57 @@ namespace Arkanoid
             pcbPelota.Top = pcbBarra.Top - pcbPelota.Height;
         }
 
+        private void btnJugar_Click(object sender, EventArgs e)
+        {
+            pnlInicio.Visible = false;
+            IniciarPartida();
+        }
+
+        private void btnPausa_Click(object sender, EventArgs e)
+        {
+            AlternarPausa();
+        }
+
+        private void btnGuardarRecord_Click(object sender, EventArgs e)
+        {
+            gestorRecords.AgregarYGuardar(txtNombre.Text, puntos, nivelActual);
+            ActualizarTextoRecords();
+            txtNombre.Enabled = false;
+            btnGuardarRecord.Enabled = false;
+        }
+
+        private void btnJugarDeNuevo_Click(object sender, EventArgs e)
+        {
+            IniciarPartida();
+        }
+
+        private void btnMenuPrincipal_Click(object sender, EventArgs e)
+        {
+            MostrarMenuPrincipal();
+        }
+
+        private void btnSalir_Click(object sender, EventArgs e)
+        {
+            this.Close();
+        }
+
         private void Arkanoid_KeyDown(object sender, KeyEventArgs e)
         {
             if (partidaTerminada) return;
+
+            if (e.KeyCode == Keys.P || e.KeyCode == Keys.Escape)
+            {
+                AlternarPausa();
+                return;
+            }
+
+            if (e.KeyCode == Keys.R)
+            {
+                IniciarPartida();
+                return;
+            }
+
+            if (enPausa) return;
 
             if (e.KeyCode == Keys.A || e.KeyCode == Keys.Left)
             {
@@ -680,22 +741,7 @@ namespace Arkanoid
                 moverDerecha = true;
             }
 
-            if (e.KeyCode == Keys.P)
-            {
-                enPausa = !enPausa;
-                lblMensaje.Text = "JUEGO EN PAUSA\nPulsa P para continuar";
-                lblMensaje.Visible = enPausa;
-                if (enPausa) lblMensaje.BringToFront();
-                return;
-            }
-
-            if (e.KeyCode == Keys.R)
-            {
-                IniciarPartida();
-                return;
-            }
-
-            if (e.KeyCode == Keys.Space && !enPausa)
+            if (e.KeyCode == Keys.Space)
             {
                 if (!enJuego)
                 {
