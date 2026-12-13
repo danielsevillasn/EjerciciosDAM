@@ -26,15 +26,15 @@ namespace Arkanoid
             Ladrillo = CargarImagen("ladrillo.jpg", 46, 32, Color.Empty);
             Madera = CargarImagen("madera.png", 46, 32, colorFondoJuego);
             MaderaRota = CargarImagen("maderarota.png", 46, 32, colorFondoJuego);
-            BarraNormal = CargarImagen("barra.png", 116, 22, colorFondoJuego);
-            BarraMax = CargarImagen("barramax.png", 156, 22, colorFondoJuego);
-            BarraMin = CargarImagen("barramin.png", 80, 22, colorFondoJuego);
-            PelotaNormal = CargarImagen("pelota.png", 22, 22, colorFondoJuego);
-            BolaFuego = CargarImagen("bolafuego.png", 22, 22, colorFondoJuego);
-            Bala = CargarImagen("bala.png", 14, 24, colorFondoJuego);
-            BalaExtra = CargarImagen("balaextra.png", 24, 24, colorFondoJuego);
-            Corazon = CargarImagen("corazon.png", 24, 24, Color.Empty);
-            Calavera = CargarImagen("calavera.png", 24, 24, colorFondoJuego);
+            BarraNormal = CargarImagen("barra.jpg", 116, 22, colorFondoJuego);
+            BarraMax = CargarImagen("barramax.jpg", 156, 22, colorFondoJuego);
+            BarraMin = CargarImagen("barramin.jpg", 80, 22, colorFondoJuego);
+            PelotaNormal = CargarImagen("pelota.jpg", 22, 22, colorFondoJuego);
+            BolaFuego = CargarImagen("bolafuego.jpg", 22, 22, colorFondoJuego);
+            Bala = CargarImagen("bala.jpg", 14, 24, colorFondoJuego);
+            BalaExtra = CargarImagen("balaextra.jpg", 24, 24, colorFondoJuego);
+            Corazon = CargarImagen("corazon.jpg", 24, 24, Color.Empty);
+            Calavera = CargarImagen("calavera.jpg", 24, 24, colorFondoJuego);
             Logo = CargarImagen("logo.jpg", 64, 64, Color.Empty);
         }
 
