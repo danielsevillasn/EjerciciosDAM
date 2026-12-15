@@ -1,0 +1,10 @@
+Meter en el fichero Cacerts la clave pública para trabajar con https y ftps
+
+Util para ejecutar desde consola
+/usr/java/jdk-24.0.2/bin/keytool -importcert -keystore /usr/java/jdk-24.0.2/lib/security/cacerts -storepass changeit -file /etc/ssl/certs/ssl-cert-snakeoil.pem -alias aliasdemicert
+
+El jre utilizado por eclipse está en la opción Window/Preferences/java/Installed JREs. Está en
+/home/debian/.p2/pool/plugins/org.eclipse.justj.openjdk.hotspot.jre.full.linux.x86_64_21.0.8.v20250724-1412/jre
+
+En ese jre también hay que meter la clave pública
+/usr/java/jdk-24.0.2/bin/keytool -importcert -keystore /home/debian/.p2/pool/plugins/org.eclipse.justj.openjdk.hotspot.jre.full.linux.x86_64_21.0.8.v20250724-1412/jre/lib/security/cacerts -storepass changeit -file /etc/ssl/certs/ssl-cert-snakeoil.pem -alias aliasdemicert
